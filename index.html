@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Upstox – Daily Learning Widget Prototype</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0D0D0D;
+      --surface:   #1A1A1A;
+      --surface2:  #242424;
+      --border:    #2E2E2E;
+      --green:     #00D09C;
+      --green-dim: #00D09C22;
+      --red:       #FF5252;
+      --red-dim:   #FF525222;
+      --yellow:    #FFB800;
+      --text:      #F0F0F0;
+      --muted:     #8A8A8A;
+      --radius:    16px;
+      --font:      'Inter', system-ui, sans-serif;
+    }
+    html, body {
+      height: 100%; background: #111;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font);
+    }
+
+    /* ── Phone Shell ──────────────────────────────────────────────── */
+    .phone {
+      width: 390px; height: 844px;
+      background: var(--bg);
+      border-radius: 48px;
+      box-shadow: 0 32px 80px #00000080, inset 0 0 0 2px #2a2a2a;
+      overflow: hidden;
+      position: relative;
+      display: flex; flex-direction: column;
+    }
+
+    /* ── Status Bar ───────────────────────────────────────────────── */
+    .status-bar {
+      height: 48px; padding: 14px 24px 0;
+      display: flex; align-items: center; justify-content: space-between;
+      color: var(--text); font-size: 13px; font-weight: 600;
+      flex-shrink: 0;
+    }
+    .status-icons { display: flex; gap: 6px; align-items: center; }
+    .status-icons svg { width: 16px; height: 16px; }
+
+    /* ── Screens ──────────────────────────────────────────────────── */
+    .screen {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      transform: translateX(30px);
+    }
+    .screen.active {
+      opacity: 1; pointer-events: all;
+      transform: translateX(0);
+    }
+    .screen.slide-back { transform: translateX(-30px); }
+
+    /* ── Scrollable Content ───────────────────────────────────────── */
+    .scroll-area {
+      flex: 1; overflow-y: auto; padding: 0 16px 24px;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    /* ══════════════════════════════════════════════════════════════
+       HOME SCREEN
+    ══════════════════════════════════════════════════════════════ */
+    .home-header {
+      padding: 16px 20px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .home-greeting { font-size: 13px; color: var(--muted); }
+    .home-name { font-size: 20px; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, #7B61FF, #00D09C);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; color: #fff;
+    }
+
+    /* Portfolio Card */
+    .portfolio-card {
+      margin: 0 16px 16px;
+      background: linear-gradient(135deg, #1A1F35, #0F1420);
+      border: 1px solid #2a3050;
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .portfolio-label { font-size: 12px; color: var(--muted); }
+    .portfolio-value { font-size: 28px; font-weight: 800; color: var(--text); margin: 4px 0 8px; letter-spacing: -0.5px; }
+    .portfolio-change { display: flex; gap: 8px; align-items: center; }
+    .badge-green { background: #00D09C22; color: var(--green); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+
+    /* Section Heading */
+    .section-heading {
+      font-size: 13px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin: 20px 0 10px;
+    }
+
+    /* ── Learning Widget (Home Card) ──────────────────────────────── */
+    .learning-widget {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      margin-bottom: 12px;
+    }
+    .learning-widget:active { transform: scale(0.98); }
+    .widget-banner {
+      background: linear-gradient(120deg, #0A2A20, #0D3520);
+      padding: 16px 18px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .widget-banner::after {
+      content: '';
+      position: absolute; right: -20px; top: -20px;
+      width: 120px; height: 120px;
+      background: radial-gradient(circle, #00D09C18, transparent 70%);
+    }
+    .widget-streak {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--yellow); font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .widget-title {
+      font-size: 17px; font-weight: 800; color: var(--text);
+      line-height: 1.3; margin-bottom: 6px;
+    }
+    .widget-subtitle { font-size: 13px; color: #7BD9C0; }
+    .widget-footer {
+      padding: 12px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topic-pills { display: flex; gap: 6px; }
+    .topic-pill {
+      font-size: 11px; font-weight: 600; padding: 4px 10px;
+      border-radius: 20px; background: var(--surface2); color: var(--muted);
+    }
+    .topic-pill.active { background: #00D09C22; color: var(--green); }
+    .cta-arrow {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--green); display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Progress Row */
+    .progress-row {
+      display: flex; gap: 4px; margin: 0 16px 16px;
+    }
+    .prog-dot {
+      flex: 1; height: 4px; border-radius: 2px;
+      background: var(--surface2);
+      transition: background 0.3s;
+    }
+    .prog-dot.done { background: var(--green); }
+    .prog-dot.active { background: var(--green); opacity: 0.5; }
+
+    /* Stub Watchlist */
+    .watchlist-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .wl-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .wl-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .wl-price { text-align: right; }
+    .wl-val { font-size: 14px; font-weight: 700; color: var(--text); }
+    .wl-chg { font-size: 12px; margin-top: 2px; }
+    .up { color: var(--green); }
+    .dn { color: var(--red); }
+
+    /* ── Bottom Nav ───────────────────────────────────────────────── */
+    .bottom-nav {
+      height: 72px; background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: flex-start; padding-top: 12px;
+      flex-shrink: 0;
+    }
+    .nav-item {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; gap: 4px;
+      font-size: 10px; color: var(--muted);
+    }
+    .nav-item.active { color: var(--green); }
+    .nav-item svg { width: 22px; height: 22px; }
+    .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+
+    /* ══════════════════════════════════════════════════════════════
+       QUIZ SCREEN
+    ══════════════════════════════════════════════════════════════ */
+    .quiz-header {
+      padding: 60px 20px 0;
+      display: flex; align-items: center; gap: 14px;
+      flex-shrink: 0;
+    }
+    .back-btn {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .back-btn:hover { background: var(--surface2); }
+    .quiz-progress-wrap { flex: 1; }
+    .quiz-progress-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .quiz-progress-bar { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .quiz-progress-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.6s ease; }
+    .quiz-streak-chip {
+      background: #FFB80022; color: var(--yellow);
+      font-size: 12px; font-weight: 700; padding: 6px 10px;
+      border-radius: 20px; white-space: nowrap;
+    }
+
+    .quiz-category {
+      margin: 20px 20px 0;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .category-badge {
+      font-size: 11px; font-weight: 700; padding: 4px 10px;
+      border-radius: 20px; letter-spacing: 0.5px;
+    }
+    .badge-biz { background: #7B61FF22; color: #9B81FF; }
+    .badge-chart { background: #FF980022; color: #FFAA33; }
+    .badge-options { background: #00D09C22; color: var(--green); }
+
+    .quiz-body {
+      flex: 1; padding: 20px 20px 0; display: flex; flex-direction: column;
+    }
+    .question-emoji { font-size: 48px; margin-bottom: 16px; text-align: center; }
+    .question-text {
+      font-size: 20px; font-weight: 700; color: var(--text);
+      line-height: 1.45; margin-bottom: 28px;
+    }
+
+    .options-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .option-btn {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
+      display: flex; align-items: center; gap: 14px;
+      cursor: pointer; transition: all 0.15s; text-align: left;
+      width: 100%;
+    }
+    .option-btn:hover:not(.disabled) { border-color: var(--green); background: var(--green-dim); }
+    .option-letter {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--surface2); font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); flex-shrink: 0; transition: all 0.15s;
+    }
+    .option-text { font-size: 14px; color: var(--text); font-weight: 500; line-height: 1.4; }
+
+    .option-btn.correct { border-color: var(--green); background: var(--green-dim); }
+    .option-btn.correct .option-letter { background: var(--green); color: #000; }
+    .option-btn.wrong { border-color: var(--red); background: var(--red-dim); }
+    .option-btn.wrong .option-letter { background: var(--red); color: #fff; }
+    .option-btn.disabled { cursor: default; pointer-events: none; opacity: 0.6; }
+    .option-btn.correct.disabled { opacity: 1; }
+
+    .quiz-hint {
+      font-size: 12px; color: var(--muted); text-align: center;
+      margin-top: 4px;
+    }
+
+    /* ── Result Panel (slides up) ─────────────────────────────────── */
+    .result-panel {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px 28px;
+      transform: translateY(100%);
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .result-panel.show { transform: translateY(0); }
+    .result-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+    .result-status {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    .result-icon { font-size: 28px; }
+    .result-title { font-size: 18px; font-weight: 800; }
+    .result-correct { color: var(--green); }
+    .result-wrong { color: var(--red); }
+    .result-explanation {
+      font-size: 14px; color: #C0C0C0; line-height: 1.6;
+      margin-bottom: 20px;
+      border-left: 3px solid var(--green);
+      padding-left: 12px;
+    }
+    .result-xp {
+      display: flex; align-items: center; gap: 8px;
+      background: #FFB80011; border: 1px solid #FFB80033;
+      border-radius: 10px; padding: 10px 14px;
+      margin-bottom: 20px;
+    }
+    .result-xp-icon { font-size: 20px; }
+    .result-xp-text { font-size: 13px; color: var(--yellow); font-weight: 700; }
+
+    .next-btn {
+      width: 100%; padding: 17px;
+      background: var(--green); border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 800; color: #000;
+      cursor: pointer; transition: transform 0.1s, opacity 0.1s;
+    }
+    .next-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+    /* ══════════════════════════════════════════════════════════════
+       IDEAS / ACTION SCREEN
+    ══════════════════════════════════════════════════════════════ */
+    .ideas-header {
+      padding: 60px 20px 0; flex-shrink: 0;
+    }
+    .ideas-eyebrow {
+      font-size: 11px; font-weight: 700; color: var(--green);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+    }
+    .ideas-title {
+      font-size: 22px; font-weight: 800; color: var(--text); line-height: 1.35;
+    }
+    .ideas-subtitle { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+    /* Stock/Idea Card */
+    .idea-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 12px;
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .idea-card:hover { border-color: var(--green); }
+    .idea-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .idea-logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800;
+    }
+    .idea-company { font-size: 15px; font-weight: 700; color: var(--text); }
+    .idea-exchange { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .idea-price-wrap { text-align: right; }
+    .idea-price { font-size: 16px; font-weight: 800; color: var(--text); }
+    .idea-change { font-size: 12px; margin-top: 2px; }
+
+    .idea-stats { display: flex; gap: 0; margin-bottom: 14px; }
+    .idea-stat { flex: 1; padding: 10px 12px; background: var(--surface2); border-radius: 10px; }
+    .idea-stat + .idea-stat { margin-left: 8px; }
+    .idea-stat-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    .idea-stat-value { font-size: 13px; font-weight: 700; color: var(--text); }
+
+    .idea-insight {
+      background: #00D09C0D; border: 1px solid #00D09C22;
+      border-radius: 10px; padding: 12px;
+      font-size: 13px; color: #9DECD4; line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .insight-label { font-size: 10px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+
+    .idea-actions { display: flex; gap: 8px; }
+    .action-btn-primary {
+      flex: 2; padding: 13px; border: none; border-radius: 12px;
+      background: var(--green); font-size: 13px; font-weight: 700; color: #000;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .action-btn-primary:active { opacity: 0.85; }
+    .action-btn-secondary {
+      flex: 1; padding: 13px; border: 1.5px solid var(--border);
+      border-radius: 12px; background: transparent;
+      font-size: 13px; font-weight: 600; color: var(--text);
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .action-btn-secondary:hover { border-color: var(--green); color: var(--green); }
+
+    .candle-list-header {
+      font-size: 13px; color: var(--muted); font-weight: 600;
+      margin: 20px 0 10px; display: flex; align-items: center; gap: 6px;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.4s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .candle-stock-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 8px; cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .candle-stock-item:hover { border-color: var(--green); }
+    .candle-vis { width: 28px; height: 44px; display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .candle-body-bull { width: 14px; height: 30px; background: var(--green); border-radius: 2px; }
+    .candle-body-bear { width: 14px; height: 30px; background: var(--red); border-radius: 2px; }
+    .candle-wick { width: 2px; height: 7px; background: var(--muted); }
+    .cs-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .cs-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .cs-right { margin-left: auto; text-align: right; }
+    .cs-pattern { font-size: 11px; color: var(--green); font-weight: 600; }
+    .cs-price { font-size: 14px; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .cs-chg { font-size: 11px; margin-top: 2px; }
+
+    /* Done / Celebration Screen */
+    .done-body {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 24px;
+    }
+    .done-emoji { font-size: 72px; margin-bottom: 20px; animation: bounce 0.6s ease; }
+    @keyframes bounce {
+      0%   { transform: scale(0); }
+      60%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+    .done-title { font-size: 26px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 8px; }
+    .done-sub { font-size: 14px; color: var(--muted); text-align: center; line-height: 1.6; margin-bottom: 32px; }
+    .done-stats { display: flex; gap: 16px; margin-bottom: 36px; }
+    .done-stat {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; text-align: center;
+    }
+    .done-stat-val { font-size: 24px; font-weight: 800; color: var(--green); }
+    .done-stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .done-btn {
+      width: 100%; padding: 17px; background: var(--green);
+      border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 800; color: #000;
+      cursor: pointer;
+    }
+
+    /* Topic Selector (top of prototype) */
+    .demo-selector {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      background: #1A1A1A; border: 1px solid #333;
+      border-radius: 30px; padding: 6px;
+      display: flex; gap: 4px; z-index: 999;
+    }
+    .demo-tab {
+      padding: 8px 16px; border-radius: 24px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      color: var(--muted); transition: all 0.2s; border: none; background: none;
+    }
+    .demo-tab.selected { background: var(--green); color: #000; }
+
+    /* Confetti burst */
+    .confetti { pointer-events: none; }
+    .confetti-piece {
+      position: absolute; width: 8px; height: 8px; border-radius: 2px;
+      animation: confettiFall 1s ease forwards;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(120px) rotate(360deg) scale(0.5); opacity: 0; }
+    }
+
+    /* Shimmer for locked days */
+    .locked-badge { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<!-- Prototype Topic Switcher -->
+<div class="demo-selector">
+  <button class="demo-tab selected" onclick="setTopic('biz')">🏢 Business Trivia</button>
+  <button class="demo-tab" onclick="setTopic('candle')">🕯️ Candlestick</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PHONE
+══════════════════════════════════════════════════════════════ -->
+<div class="phone">
+
+  <!-- Status Bar (shared) -->
+  <div class="status-bar" id="statusBar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M1.5 8.5A13 13 0 0122.5 8.5"/><path d="M5 12a10 10 0 0114 0"/><path d="M8.5 15.5a6 6 0 017 0"/><circle cx="12" cy="19" r="1.5"/></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="7" width="4" height="11" rx="1"/><rect x="8" y="4" width="4" height="14" rx="1"/><rect x="14" y="1" width="4" height="17" rx="1"/><rect x="20" y="0" width="2" height="18" rx="1" opacity="0.3"/></svg>
+      <span>98%</span>
+    </div>
+  </div>
+
+  <!-- ─────────────── SCREEN 0: HOME ─────────────── -->
+  <div class="screen active" id="screenHome">
+    <div class="home-header">
+      <div>
+        <div class="home-greeting">Good morning,</div>
+        <div class="home-name">Arjun 👋</div>
+      </div>
+      <div class="avatar">A</div>
+    </div>
+
+    <div class="scroll-area">
+      <!-- Portfolio -->
+      <div class="portfolio-card">
+        <div class="portfolio-label">Portfolio Value</div>
+        <div class="portfolio-value">₹1,24,830</div>
+        <div class="portfolio-change">
+          <span class="badge-green">▲ ₹1,245 (1.01%)</span>
+          <span style="font-size:12px;color:var(--muted)">Today</span>
+        </div>
+      </div>
+
+      <!-- ✨ LEARNING WIDGET ✨ -->
+      <div class="section-heading">Today's Learning</div>
+
+      <div class="learning-widget" onclick="goToQuiz()">
+        <div class="widget-banner">
+          <div class="widget-streak">🔥 5-day streak</div>
+          <div class="widget-title" id="widgetTitle">What made Jamsetji Tata build the Taj Mahal Palace Hotel?</div>
+          <div class="widget-subtitle">Business Trivia • ~1 min</div>
+        </div>
+        <div class="widget-footer">
+          <div class="topic-pills">
+            <div class="topic-pill active" id="pill1">Today</div>
+            <div class="topic-pill" id="pill2">Candlesticks</div>
+            <div class="topic-pill">Options</div>
+          </div>
+          <div class="cta-arrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#000"><path d="M9 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekly Progress -->
+      <div class="section-heading">This Week</div>
+      <div style="display:flex;gap:6px;margin-bottom:16px;">
+        <div id="dayBlock" style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;"
+             onclick="goToQuiz()">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;">✓</div>
+          <div style="font-size:10px;color:var(--muted)">Mon</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;opacity:0.4;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:16px;">✓</div>
+          <div style="font-size:10px;color:var(--muted)">Tue</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;opacity:0.4;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:16px;">✓</div>
+          <div style="font-size:10px;color:var(--muted)">Wed</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;opacity:0.4;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:16px;">✓</div>
+          <div style="font-size:10px;color:var(--muted)">Thu</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 0 0 3px #00D09C44;animation:pulse 1.4s infinite;" onclick="goToQuiz()">?</div>
+          <div style="font-size:10px;color:var(--green);font-weight:700;">Fri</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;opacity:0.3;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;">🔒</div>
+          <div style="font-size:10px;color:var(--muted)">Sat</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;opacity:0.3;">
+          <div style="width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px;">🔒</div>
+          <div style="font-size:10px;color:var(--muted)">Sun</div>
+        </div>
+      </div>
+
+      <!-- Watchlist -->
+      <div class="section-heading">Watchlist</div>
+      <div class="watchlist-item">
+        <div><div class="wl-name">RELIANCE</div><div class="wl-sub">NSE · Energy</div></div>
+        <div class="wl-price"><div class="wl-val">₹2,891</div><div class="wl-chg up">▲ 1.3%</div></div>
+      </div>
+      <div class="watchlist-item">
+        <div><div class="wl-name">HDFCBANK</div><div class="wl-sub">NSE · Finance</div></div>
+        <div class="wl-price"><div class="wl-val">₹1,654</div><div class="wl-chg dn">▼ 0.4%</div></div>
+      </div>
+      <div class="watchlist-item">
+        <div><div class="wl-name">INFY</div><div class="wl-sub">NSE · IT</div></div>
+        <div class="wl-price"><div class="wl-val">₹1,476</div><div class="wl-chg up">▲ 0.7%</div></div>
+      </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <div class="nav-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Home<div class="nav-dot"></div>
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Markets
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Invest
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><circle cx="12" cy="12" r="2"/></svg>
+        Portfolio
+      </div>
+      <div class="nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Account
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────── SCREEN 1: QUIZ ─────────────── -->
+  <div class="screen" id="screenQuiz">
+    <div class="quiz-header">
+      <div class="back-btn" onclick="goHome()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-label">
+          <span id="progressLabel">Question 1 of 1</span>
+          <span id="categoryBadge" class="category-badge badge-biz">BUSINESS TRIVIA</span>
+        </div>
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="progressFill" style="width:60%"></div></div>
+      </div>
+      <div class="quiz-streak-chip">🔥 5</div>
+    </div>
+
+    <div class="quiz-body">
+      <div class="question-emoji" id="questionEmoji">🏨</div>
+      <div class="question-text" id="questionText">What inspired Jamsetji Tata to build the Taj Mahal Palace Hotel — now one of India's most iconic landmarks?</div>
+
+      <div class="options-grid" id="optionsGrid"></div>
+      <div class="quiz-hint" id="quizHint">Tap an option to answer</div>
+    </div>
+
+    <!-- Result Panel -->
+    <div class="result-panel" id="resultPanel">
+      <div class="result-handle"></div>
+      <div class="result-status">
+        <div class="result-icon" id="resultIcon">✅</div>
+        <div class="result-title result-correct" id="resultTitle">Correct!</div>
+      </div>
+      <div class="result-explanation" id="resultExplanation">
+        Jamsetji Tata was reportedly denied entry into Watson's Hotel in Mumbai (then Bombay) — a British-only establishment. Determined to create a world-class hotel open to all, he built the iconic Taj Mahal Palace Hotel, which opened in 1903.
+      </div>
+      <div class="result-xp">
+        <div class="result-xp-icon">⭐</div>
+        <div class="result-xp-text">+10 XP earned · Streak extended!</div>
+      </div>
+      <button class="next-btn" id="nextBtn" onclick="goToIdeas()">See Investment Ideas →</button>
+    </div>
+  </div>
+
+  <!-- ─────────────── SCREEN 2: IDEAS ─────────────── -->
+  <div class="screen" id="screenIdeas">
+    <div class="ideas-header">
+      <div class="ideas-eyebrow" id="ideasEyebrow">💡 Based on Today's Quiz</div>
+      <div class="ideas-title" id="ideasTitle">Explore Indian Hotels Company</div>
+      <div class="ideas-subtitle" id="ideasSubtitle">The company behind the Taj Hotels group</div>
+    </div>
+
+    <div class="scroll-area" id="ideasContent" style="padding-top:16px;"></div>
+  </div>
+
+  <!-- ─────────────── SCREEN 3: DONE ─────────────── -->
+  <div class="screen" id="screenDone">
+    <div class="done-body">
+      <div class="done-emoji" id="doneEmoji">🎉</div>
+      <div class="done-title">Day Complete!</div>
+      <div class="done-sub" id="doneSub">You've maintained a 5-day streak and learned something new. Come back tomorrow!</div>
+      <div class="done-stats">
+        <div class="done-stat"><div class="done-stat-val">🔥 5</div><div class="done-stat-label">Day Streak</div></div>
+        <div class="done-stat"><div class="done-stat-val">+10</div><div class="done-stat-label">XP Earned</div></div>
+        <div class="done-stat"><div class="done-stat-val">1/1</div><div class="done-stat-label">Correct</div></div>
+      </div>
+      <button class="done-btn" onclick="goHome()">Back to Home</button>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════════
+const TOPICS = {
+  biz: {
+    widgetTitle: 'What made Jamsetji Tata build the Taj Mahal Palace Hotel?',
+    categoryLabel: 'BUSINESS TRIVIA',
+    categoryClass: 'badge-biz',
+    pill1: 'Today',
+    pill2: 'Candlesticks',
+    emoji: '🏨',
+    question: 'What inspired Jamsetji Tata to build the Taj Mahal Palace Hotel — one of India\'s most iconic landmarks?',
+    options: [
+      { letter: 'A', text: 'He wanted to compete with European hotels in Bombay' },
+      { letter: 'B', text: 'He was denied entry into a British-only hotel' },
+      { letter: 'C', text: 'He won a government tender to build a luxury hotel' },
+      { letter: 'D', text: 'He was inspired during a trip to Paris' },
+    ],
+    correctIndex: 1,
+    explanation: 'Jamsetji Tata was reportedly denied entry into Watson\'s Hotel in Mumbai — a British-only establishment. Determined to create a world-class hotel open to all, he built the iconic Taj Mahal Palace Hotel, which opened in 1903.',
+    ideasEyebrow: '💡 Based on Today\'s Quiz',
+    ideasTitle: 'Indian Hotels Company (Taj)',
+    ideasSubtitle: 'NSE: INDHOTEL · The powerhouse behind the Taj group',
+    renderIdeas: renderBizIdeas,
+  },
+  candle: {
+    widgetTitle: 'Marubozu — the candle with no shadows. What does it signal?',
+    categoryLabel: 'CANDLESTICK PATTERNS',
+    categoryClass: 'badge-chart',
+    pill1: 'Today',
+    pill2: 'Business',
+    emoji: '🕯️',
+    question: 'A Bullish Marubozu candle has no upper or lower shadow. What does this pattern typically signal to traders?',
+    options: [
+      { letter: 'A', text: 'Indecision between buyers and sellers' },
+      { letter: 'B', text: 'Strong bearish control — expect a downturn' },
+      { letter: 'C', text: 'Strong bullish conviction — buyers dominated all session' },
+      { letter: 'D', text: 'A reversal is likely at resistance levels' },
+    ],
+    correctIndex: 2,
+    explanation: 'A Bullish Marubozu opens at its low and closes at its high with no wicks — buyers were in complete control the entire session. It signals strong bullish momentum and often continues upward, especially when it appears after a downtrend.',
+    ideasEyebrow: '📊 Live Market Signals',
+    ideasTitle: 'Stocks Forming Marubozu Today',
+    ideasSubtitle: 'These stocks showed strong bullish conviction today',
+    renderIdeas: renderCandleIdeas,
+  }
+};
+
+let currentTopic = 'biz';
+let answered = false;
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active', 'slide-back');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() {
+  answered = false;
+  document.getElementById('resultPanel').classList.remove('show');
+  resetOptions();
+  showScreen('screenHome');
+}
+
+function goToQuiz() {
+  answered = false;
+  document.getElementById('resultPanel').classList.remove('show');
+  const t = TOPICS[currentTopic];
+  // Category badge
+  const badge = document.getElementById('categoryBadge');
+  badge.textContent = t.categoryLabel;
+  badge.className = 'category-badge ' + t.categoryClass;
+  // Question
+  document.getElementById('questionEmoji').textContent = t.emoji;
+  document.getElementById('questionText').textContent = t.question;
+  document.getElementById('quizHint').textContent = 'Tap an option to answer';
+  buildOptions();
+  showScreen('screenQuiz');
+}
+
+function goToIdeas() {
+  const t = TOPICS[currentTopic];
+  document.getElementById('ideasEyebrow').textContent = t.ideasEyebrow;
+  document.getElementById('ideasTitle').textContent = t.ideasTitle;
+  document.getElementById('ideasSubtitle').textContent = t.ideasSubtitle;
+  t.renderIdeas();
+  showScreen('screenIdeas');
+  document.getElementById('ideasContent').scrollTop = 0;
+}
+
+function goToDone() { showScreen('screenDone'); }
+
+// ═══════════════════════════════════════════════════════════
+//  OPTIONS
+// ═══════════════════════════════════════════════════════════
+function buildOptions() {
+  const grid = document.getElementById('optionsGrid');
+  const t = TOPICS[currentTopic];
+  grid.innerHTML = '';
+  t.options.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<div class="option-letter">${o.letter}</div><div class="option-text">${o.text}</div>`;
+    btn.onclick = () => selectOption(i);
+    grid.appendChild(btn);
+  });
+}
+
+function resetOptions() {
+  const grid = document.getElementById('optionsGrid');
+  grid.querySelectorAll('.option-btn').forEach(b => {
+    b.classList.remove('correct','wrong','disabled');
+  });
+}
+
+function selectOption(idx) {
+  if (answered) return;
+  answered = true;
+  const t = TOPICS[currentTopic];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((b, i) => {
+    b.classList.add('disabled');
+    if (i === t.correctIndex) b.classList.add('correct');
+    else if (i === idx) b.classList.add('wrong');
+  });
+
+  const correct = idx === t.correctIndex;
+  document.getElementById('resultIcon').textContent = correct ? '✅' : '💡';
+  document.getElementById('resultTitle').textContent = correct ? 'Correct!' : 'Good try!';
+  document.getElementById('resultTitle').className = 'result-title ' + (correct ? 'result-correct' : 'result-wrong');
+  document.getElementById('resultExplanation').textContent = t.explanation;
+  document.getElementById('quizHint').textContent = '';
+
+  // Update XP chip
+  document.querySelector('.result-xp-text').textContent = correct
+    ? '+10 XP earned · Streak extended!'
+    : '+2 XP for trying · Keep going!';
+
+  setTimeout(() => {
+    document.getElementById('resultPanel').classList.add('show');
+  }, 200);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  IDEAS RENDERERS
+// ═══════════════════════════════════════════════════════════
+function renderBizIdeas() {
+  const el = document.getElementById('ideasContent');
+  el.innerHTML = `
+    <!-- Main stock card -->
+    <div class="idea-card" style="margin:0 0 12px">
+      <div class="idea-card-header">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="idea-logo" style="background:#1A2540;color:#4E7FFF;">🏨</div>
+            <div>
+              <div class="idea-company">Indian Hotels Co.</div>
+              <div class="idea-exchange">NSE: INDHOTEL · Hospitality</div>
+            </div>
+          </div>
+        </div>
+        <div class="idea-price-wrap">
+          <div class="idea-price">₹581</div>
+          <div class="idea-change up">▲ 2.1% today</div>
+        </div>
+      </div>
+
+      <div class="idea-stats">
+        <div class="idea-stat">
+          <div class="idea-stat-label">Hotels owned</div>
+          <div class="idea-stat-value">300+</div>
+        </div>
+        <div class="idea-stat">
+          <div class="idea-stat-label">Market Cap</div>
+          <div class="idea-stat-value">₹82,400 Cr</div>
+        </div>
+        <div class="idea-stat">
+          <div class="idea-stat-label">Revenue (FY24)</div>
+          <div class="idea-stat-value">₹6,772 Cr</div>
+        </div>
+      </div>
+
+      <div class="idea-insight">
+        <div class="insight-label">✨ Why it's interesting</div>
+        India's largest hospitality company and direct heir to Jamsetji Tata's legacy. It operates in 13 countries with premium brands like Taj, Vivanta & Ginger. Post-COVID recovery has been strong with record room rates.
+      </div>
+
+      <div class="idea-actions">
+        <button class="action-btn-primary" onclick="goToDone()">Buy / Add to Cart</button>
+        <button class="action-btn-secondary" onclick="goToDone()">+ Watchlist</button>
+      </div>
+    </div>
+
+    <!-- Sector ETF suggestion -->
+    <div style="font-size:13px;color:var(--muted);font-weight:600;margin:8px 0 8px;display:flex;align-items:center;gap:6px;">
+      <span>Also explore in this theme</span>
+    </div>
+
+    <div class="idea-card" style="margin:0 0 12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="idea-logo" style="background:#1F1A30;color:#9B81FF;font-size:14px;font-weight:800;">ETF</div>
+          <div>
+            <div class="idea-company">Mirae Nifty India Tourism ETF</div>
+            <div class="idea-exchange">NSE: TOURISM · Travel & Hotels</div>
+          </div>
+        </div>
+        <div class="idea-price-wrap">
+          <div class="idea-price">₹24.3</div>
+          <div class="idea-change up">▲ 0.8%</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:13px;color:var(--muted);line-height:1.5;">
+        Broad exposure to India's travel boom — hotels, airlines & hospitality in one fund.
+      </div>
+      <div class="idea-actions" style="margin-top:12px;">
+        <button class="action-btn-primary" onclick="goToDone()">Start SIP</button>
+        <button class="action-btn-secondary" onclick="goToDone()">Learn more</button>
+      </div>
+    </div>
+
+    <div style="height:80px;"></div>
+  `;
+}
+
+function renderCandleIdeas() {
+  const el = document.getElementById('ideasContent');
+
+  const stocks = [
+    { name: 'RELIANCE', sub: 'NSE · Energy', price: '₹2,891', chg: '+3.2%', bull: true, pattern: 'Bullish Marubozu' },
+    { name: 'TITAN', sub: 'NSE · Consumer', price: '₹3,412', chg: '+2.7%', bull: true, pattern: 'Bullish Marubozu' },
+    { name: 'BAJFINANCE', sub: 'NSE · Finance', price: '₹7,140', chg: '+1.9%', bull: true, pattern: 'Bullish Marubozu' },
+    { name: 'WIPRO', sub: 'NSE · IT', price: '₹512', chg: '-2.4%', bull: false, pattern: 'Bearish Marubozu' },
+  ];
+
+  const header = `
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin:0 0 16px;">
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <div style="font-size:32px;flex-shrink:0;">🕯️</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;">What is Marubozu?</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.5;">A candle with no upper/lower wicks. The body spans the entire trading range — pure dominance by buyers (green) or sellers (red).</div>
+        </div>
+      </div>
+    </div>
+    <div class="candle-list-header">
+      <div class="live-dot"></div> Live Marubozu signals today
+    </div>
+  `;
+
+  const items = stocks.map(s => `
+    <div class="candle-stock-item" onclick="goToDone()">
+      <div class="candle-vis">
+        <div class="candle-wick" style="background:${s.bull ? 'var(--green)' : 'var(--red)'};"></div>
+        <div class="${s.bull ? 'candle-body-bull' : 'candle-body-bear'}"></div>
+        <div class="candle-wick" style="background:${s.bull ? 'var(--green)' : 'var(--red)'};"></div>
+      </div>
+      <div>
+        <div class="cs-name">${s.name}</div>
+        <div class="cs-sub">${s.sub}</div>
+      </div>
+      <div class="cs-right">
+        <div class="cs-pattern" style="color:${s.bull ? 'var(--green)' : 'var(--red)'};">${s.pattern}</div>
+        <div class="cs-price">${s.price}</div>
+        <div class="cs-chg ${s.bull ? 'up' : 'dn'}">${s.chg}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const footer = `
+    <div style="margin-top:16px;">
+      <button class="action-btn-primary" style="width:100%;padding:16px;font-size:14px;" onclick="goToDone()">
+        View All Marubozu Stocks →
+      </button>
+    </div>
+    <div style="height:80px;"></div>
+  `;
+
+  el.innerHTML = header + items + footer;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TOPIC SWITCHER
+// ═══════════════════════════════════════════════════════════
+function setTopic(topic) {
+  currentTopic = topic;
+  document.querySelectorAll('.demo-tab').forEach((t, i) => {
+    t.classList.toggle('selected', (i === 0 && topic === 'biz') || (i === 1 && topic === 'candle'));
+  });
+
+  const t = TOPICS[topic];
+  document.getElementById('widgetTitle').textContent = t.widgetTitle;
+  document.getElementById('pill1').textContent = t.pill1;
+  document.getElementById('pill2').textContent = t.pill2;
+
+  answered = false;
+  document.getElementById('resultPanel').classList.remove('show');
+  showScreen('screenHome');
+}
+</script>
+</body>
+</html>
